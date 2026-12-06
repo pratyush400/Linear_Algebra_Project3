@@ -1,7 +1,9 @@
 
 
-data_matrix("unpadded")
+[X,A,mu]= data_matrix("unpadded");
 
+
+function 
 function [X, A, mu] = data_matrix(imgfolder)
 X = [];
 A = [];
@@ -13,18 +15,11 @@ for num = 1:13
     for k =1:numel(file)
         Xi = imread(fullfile(file(k).folder, file(k).name)); 
         X(:,col) = Xi(:);
-        A(:,col) = Xi - mu;
         col = col + 1;
     end
-    mu = mean(X,2);
-    for = 1: size(X)
-        
-
-
-
 end
-
-
+mu = mean(X,2);
+A = X - mu;
 end
 
 

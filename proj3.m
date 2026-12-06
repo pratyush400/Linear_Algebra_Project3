@@ -1,8 +1,13 @@
 
 
-[X,A,mu]= data_matrix("unpadded")
+[X,A,mu]= data_matrix("unpadded");
 
 
+[U, V, Sigma] = svd(A);
+plot(Sigma);
+
+
+end
 function [X, A, mu] = data_matrix(imgfolder)
 X = [];
 A = [];
