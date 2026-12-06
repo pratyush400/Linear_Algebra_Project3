@@ -53,7 +53,7 @@ end
 A_test = test_imgs - mu;                    
 score_test = U(:,1:50)' * A_test;         
 approx_test = U(:,1:50) * score_test + mu;  
-err_test = norm(test_imgs - approx_test, 'fro')^2 / norm(test_imgs, 'fro')^2;
+err_test = percentage_error(test_imgs, approx_test);
 fprintf('Test approximation error: %.4f\n', err_test);
 
 figure;
@@ -68,11 +68,19 @@ for i = 1:numel(cols)
     title(sprintf('Reconstruction %d (d = 50)', c));
 end
 rotated_img = imread("subject15rotated.jpeg");
+rotated_img = double(rotated_img(:));
+A_rot =  rotated_img - mu;
+score_rot = U(:,1:50)' * A_rot;
+approx_rot = U(:,1:50) * score_rot + mu;
+err_rot = percentage_error(rotated_img,approx_rot);
+figure;
+subplot(1,2,1);
+imshow(reshape(rotated_img, 116, 98), []);
+title('Rotated original');
 
-A_rot = rotated_img
-
-
-
+subplot(1,2,2);
+imshow(reshape(approx_rot, 116, 98), []);
+title('Reconstruction of rotated (d = 50)');
 
 function [X, A, mu] = data_matrix(imgfolder)
 X = [];
@@ -105,6 +113,10 @@ for k =1:numel(files)
     imgs(:,k) = img(:);
 end
 disp(size(imgs));
+end
+
+function [error] = percentage_error(test_imgs, approx_test)
+error = norm(test_imgs - approx_test, 'fro')^2 / norm(test_imgs, 'fro')^2;
 end
 
 
