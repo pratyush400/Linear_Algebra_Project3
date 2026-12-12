@@ -1,7 +1,5 @@
-
-
 [X,A,mu]= data_matrix("unpadded");
-[test_imgs, subjects] = readImgset1("unpadded");
+[test_imgs, subjects] = readImgset1("unpadded", 14:15);
 
 [U, S, V] = svd(A, 'econ');
 plot(diag(S));
@@ -18,8 +16,8 @@ for t = targets
     k_needed = find(error_percent <= t, 1);
     fprintf('Components needed for %d%% error: %d\n', round(t*100), k_needed);
 end
-k = 3;
-m = size(X,1); %features(pixels)
+k = find(error_percent <= 0.10, 1); 
+m = size(X,1); %features
 n = size(X,2); %number of imgs
 og = m*n;
 compress = m+ k*m + k*n;
@@ -47,7 +45,8 @@ for i = 1:numel(d)
     approx = U(:,1:t) * score + mu;
     subplot(1, numel(d)+1, i+1);
     imshow(reshape(approx(:,1), 116, 98), []);
-    title(sprintf('d = %d', t));
+    title(sprintf('d = %d, err = %.3f', t,percentage_error(X,approx)));
+    fprintf('For d = %d, the error is %.4f%% \n',t,percentage_error(X,approx)*100);
 end
 
 A_test = test_imgs - mu;                    
@@ -57,7 +56,7 @@ err_test = percentage_error(test_imgs, approx_test);
 fprintf('Test approximation error: %.4f\n', err_test);
 
 figure;
-cols = [14, 15];
+cols = [1, size(test_imgs,2)];   %1img pertest subject
 for i = 1:numel(cols)
     c = cols(i);
     subplot(2, numel(cols), i);
@@ -67,12 +66,14 @@ for i = 1:numel(cols)
     imshow(reshape(approx_test(:,c), 116, 98), []);
     title(sprintf('Reconstruction %d (d = 50)', c));
 end
+
 rotated_img = imread("subject15rotated.jpeg");
 rotated_img = double(rotated_img(:));
 A_rot =  rotated_img - mu;
 score_rot = U(:,1:50)' * A_rot;
 approx_rot = U(:,1:50) * score_rot + mu;
 err_rot = percentage_error(rotated_img,approx_rot);
+rel_err_cetered_A_test = norm(A_test - U(:,1:50)*score_test,'fro')^2 / norm(A_test,'fro')^2;
 figure;
 subplot(1,2,1);
 imshow(reshape(rotated_img, 116, 98), []);
@@ -81,6 +82,34 @@ title('Rotated original');
 subplot(1,2,2);
 imshow(reshape(approx_rot, 116, 98), []);
 title('Reconstruction of rotated (d = 50)');
+fprintf('Rotated image approximation error: %.4f\n', err_rot);
+
+
+
+figure;
+imagesc(reshape(mu, 116, 98));
+colormap gray;
+axis image off;
+title('Mean face');
+
+figure;
+subplot(1,4,1);
+imshow(reshape(U(:,1), 116, 98), []);
+title('Eigenface1');
+
+subplot(1,4,2);
+imshow(reshape(U(:,2), 116, 98), []);
+title('Eigenface2');
+
+subplot(1,4,3);
+imshow(reshape(U(:,3), 116, 98), []);
+title('Eigenface3');
+
+subplot(1,4,4);
+imshow(reshape(U(:,4), 116, 98), []);
+title('Eigenface4');
+
+
 
 function [X, A, mu] = data_matrix(imgfolder)
 X = [];
@@ -91,7 +120,7 @@ for num = 1:13
     file = dir(fullfile(imgfolder, sprintf('subject%02d.*.pgm', num)));
 
     for k =1:numel(file)
-        Xi = imread(fullfile(file(k).folder, file(k).name)); 
+        Xi = double(imread(fullfile(file(k).folder, file(k).name))); 
         X(:,col) = Xi(:);
         col = col + 1;
     end
@@ -101,9 +130,12 @@ A = X - mu;
 end
 
 
-function [imgs, subjects] = readImgset1(imgfolder)
+function [imgs, subjects] = readImgset1(imgfolder, nums)
 
-files = dir(fullfile(imgfolder, 'subject*.pgm'));
+files = [];
+for num = nums
+    files = [files; dir(fullfile(imgfolder, sprintf('subject%02d.*.pgm', num)))]; %#ok<AGROW>
+end
 img1 = imread(fullfile(files(1).folder, files(1).name));
 M = numel(img1);
 subjects = numel(files);
